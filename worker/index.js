@@ -214,7 +214,15 @@ function parseEntry(collection, body) {
       if (text) {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return { error: `${field} inválido` };
         const parsed = new Date(`${text}T00:00:00Z`);
-        if (Number.isNaN(parsed.getTime())) return { error: `${field} inválido` };
+        // Evita datas que "rolam" (ex.: 2026-02-30 vira 02/03).
+        if (
+          Number.isNaN(parsed.getTime()) ||
+          parsed.getUTCFullYear() !== Number(text.slice(0, 4)) ||
+          parsed.getUTCMonth() + 1 !== Number(text.slice(5, 7)) ||
+          parsed.getUTCDate() !== Number(text.slice(8, 10))
+        ) {
+          return { error: `${field} inválido` };
+        }
         values[field] = text;
       } else {
         values[field] = null;
@@ -313,7 +321,6 @@ async function handleApi(request, env, signedIn) {
       const parsed = parseEntry(collection, body);
       if (parsed.error) return json({ error: parsed.error }, 400);
       const keys = Object.keys(parsed.values);
-      if (!keys.length) return json({ error: "nada para salvar" }, 400);
       // Destaque é exclusivo: limpar os outros e gravar a notícia vão no mesmo
       // batch (transação) — duas gravações simultâneas não deixam duas em destaque.
       const clearFeatured =
