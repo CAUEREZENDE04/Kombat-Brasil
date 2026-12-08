@@ -67,23 +67,6 @@ export const modalities: Modality[] = [
       note: "O clinch é permitido, com limite de cinco segundos sem golpe.",
     },
   },
-  {
-    id: "k1",
-    n: "04",
-    name: "K1",
-    tag: "Alto impacto",
-    short:
-      "Kickboxing de alto impacto, com chutes contundentes e explosão em cada round.",
-    image: "/images/k1.jpg",
-    rules: {
-      rounds: "3 rounds de 3 minutos",
-      area: "Ringue oficial de 7 m",
-      equipment: "Luvas de 10 oz, caneleira e protetor bucal",
-      prohibited: "Cotoveladas, joelhadas e clinch prolongado",
-      decision: "Contagem de golpes, knockdown e agressividade",
-      note: "Low kick liberado em todas as categorias, inclusive amador.",
-    },
-  },
 ];
 
 export const contactEmail = "contato@kombatbrasil.com";
