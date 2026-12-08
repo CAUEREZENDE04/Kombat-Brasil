@@ -133,7 +133,7 @@ function initDb(env) {
 
 async function readContent(env) {
   const [fighters, events, news, plans, setting] = await Promise.all([
-    env.DB.prepare("SELECT * FROM fighters ORDER BY id").all(),
+    env.DB.prepare("SELECT * FROM fighters ORDER BY rank ASC, id ASC").all(),
     env.DB.prepare("SELECT * FROM events ORDER BY date").all(),
     env.DB.prepare("SELECT * FROM news ORDER BY date DESC, id DESC").all(),
     env.DB.prepare("SELECT * FROM plans ORDER BY id").all(),
@@ -263,10 +263,14 @@ async function handleApi(request, env, signedIn) {
     if (!isSameOriginRequest(request, env.APP_ORIGIN)) return json({ error: "origem inválida" }, 403);
     const user = await signedIn.getUser(request);
     if (!user) return json({ error: "entre na sua conta" }, 401);
-    if (await adminCount(env)) return json({ error: "já existe um administrador" }, 409);
-    await env.DB.prepare("INSERT OR REPLACE INTO admins (sub, email, name) VALUES (?, ?, ?)")
+    // Um único statement condicional: só grava se a tabela ainda estiver vazia.
+    // Duas requisições simultâneas não conseguem virar administrador.
+    const claim = await env.DB.prepare(
+      "INSERT INTO admins (sub, email, name) SELECT ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM admins)",
+    )
       .bind(user.sub, user.email ?? null, user.name ?? null)
       .run();
+    if (!claim.meta.changes) return json({ error: "já existe um administrador" }, 409);
     return json({ ok: true });
   }
 
@@ -299,20 +303,31 @@ async function handleApi(request, env, signedIn) {
       const parsed = parseEntry(collection, body);
       if (parsed.error) return json({ error: parsed.error }, 400);
       const keys = Object.keys(parsed.values);
+      // Destaque é exclusivo: limpar os outros e gravar a notícia vão no mesmo
+      // batch (transação) — duas gravações simultâneas não deixam duas em destaque.
+      const clearFeatured =
+        collection === "news" && keys.includes("featured") && parsed.values.featured === 1
+          ? env.DB.prepare("UPDATE news SET featured = 0")
+          : null;
+
       if (id) {
+        // Confere antes do batch para não limpar os destaques de um id inexistente.
+        const exists = await env.DB.prepare(`SELECT 1 AS ok FROM ${collection} WHERE id = ?`)
+          .bind(Number(id))
+          .first();
+        if (!exists) return json({ error: "registro não encontrado" }, 404);
         const sets = keys.map((key) => `${key} = ?`).join(", ");
-        const result = await env.DB.prepare(`UPDATE ${collection} SET ${sets} WHERE id = ?`)
-          .bind(...keys.map((key) => parsed.values[key]), Number(id))
-          .run();
+        const update = env.DB.prepare(`UPDATE ${collection} SET ${sets} WHERE id = ?`)
+          .bind(...keys.map((key) => parsed.values[key]), Number(id));
+        const [, result] = await env.DB.batch(clearFeatured ? [clearFeatured, update] : [update]);
         if (!result.meta.changes) return json({ error: "registro não encontrado" }, 404);
         return json({ ok: true, id: Number(id) });
       }
       const placeholders = keys.map(() => "?").join(", ");
-      const result = await env.DB.prepare(
+      const insert = env.DB.prepare(
         `INSERT INTO ${collection} (${keys.join(", ")}) VALUES (${placeholders})`,
-      )
-        .bind(...keys.map((key) => parsed.values[key]))
-        .run();
+      ).bind(...keys.map((key) => parsed.values[key]));
+      const [, result] = await env.DB.batch(clearFeatured ? [clearFeatured, insert] : [insert]);
       return json({ ok: true, id: result.meta.last_row_id });
     }
   }

@@ -57,12 +57,14 @@ export function ContentProvider({ children }: { children: ReactNode }) {
     fetch("/api/content")
       .then((response) => (response.ok ? response.json() : null))
       .then((data: Content | null) => {
-        if (!alive || !data?.fighters?.length) return;
+        // Só descarta a resposta quando ela não tem o formato esperado; listas
+        // vazias são válidas e significam que o admin removeu tudo.
+        if (!alive || !data || !Array.isArray(data.fighters)) return;
         setContent({
           fighters: data.fighters,
           events: data.events ?? [],
           news: { featured: data.news?.featured ?? null, items: data.news?.items ?? [] },
-          plans: data.plans?.length ? data.plans : fallback.plans,
+          plans: data.plans ?? [],
           rankingUpdatedAt: data.rankingUpdatedAt || fallback.rankingUpdatedAt,
         });
       })
