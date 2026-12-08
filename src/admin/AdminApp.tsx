@@ -113,7 +113,8 @@ export default function AdminApp() {
   const [busy, setBusy] = useState(false);
 
   const loadRows = useCallback(async () => {
-    const response = await fetch("/api/content");
+    // Endpoint autenticado e sem cache: o painel vê a alteração na hora.
+    const response = await fetch("/api/admin/content", { cache: "no-store" });
     if (!response.ok) return;
     const data = await response.json();
     setRows({
@@ -126,7 +127,7 @@ export default function AdminApp() {
   }, []);
 
   const loadSession = useCallback(async () => {
-    const response = await fetch("/api/admin/session");
+    const response = await fetch("/api/admin/session", { cache: "no-store" });
     if (!response.ok) {
       setSession({ user: null, admin: false, bootstrap: false });
       return;
@@ -149,6 +150,7 @@ export default function AdminApp() {
     try {
       const response = await fetch(path, {
         method,
+        cache: "no-store",
         headers: body ? { "content-type": "application/json" } : undefined,
         body: body ? JSON.stringify(body) : undefined,
       });

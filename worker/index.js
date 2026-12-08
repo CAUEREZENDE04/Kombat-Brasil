@@ -244,6 +244,14 @@ async function handleApi(request, env, signedIn) {
     });
   }
 
+  // Leitura sempre fresca para o painel: nada de cache público nem de CDN.
+  if (path === "/api/admin/content" && request.method === "GET") {
+    const user = await signedIn.getUser(request);
+    if (!user) return json({ error: "entre na sua conta" }, 401);
+    if (!(await isAdmin(env, user.sub))) return json({ error: "sem permissão de administrador" }, 403);
+    return json(await readContent(env));
+  }
+
   if (path === "/api/admin/session" && request.method === "GET") {
     const user = await signedIn.getUser(request);
     const admin = user ? await isAdmin(env, user.sub) : false;
