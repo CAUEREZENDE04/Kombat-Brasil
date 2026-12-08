@@ -1,0 +1,24 @@
+{
+  "name": "kombat-brasil",
+  "main": "worker/index.js",
+  "compatibility_date": "2026-05-03",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "single-page-application"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "kombat-brasil-local",
+      "database_id": "local-dev",
+      "migrations_dir": "worker/migrations"
+    }
+  ],
+  "vars": {
+    "FREEBUFF_CLIENT_ID": "c4ce2013-41d4-43af-a357-d6b8ca4590cb",
+    "FREEBUFF_ISSUER": "https://freebuff.com/oidc",
+    "APP_ORIGIN": "http://127.0.0.1:8787"
+  }
+}

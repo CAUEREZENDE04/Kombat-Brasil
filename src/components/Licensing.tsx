@@ -1,4 +1,5 @@
-import { licensingBenefits, licensingPlans } from "../data/site";
+import { licensingBenefits } from "../data/site";
+import { useContent } from "../lib/content";
 import {
   ArrowRight,
   CheckList,
@@ -11,6 +12,8 @@ import {
 type Props = { onJoin: () => void };
 
 export default function Licensing({ onJoin }: Props) {
+  const { plans } = useContent();
+
   return (
     <section
       id="licenciamento"
@@ -36,9 +39,9 @@ export default function Licensing({ onJoin }: Props) {
             <h3 className="display-title text-xl">Valores do licenciamento</h3>
 
             <div className="mt-6 space-y-3">
-              {licensingPlans.map((plan) => (
+              {plans.map((plan) => (
                 <div
-                  key={plan.name}
+                  key={plan.id}
                   className={`flex items-end justify-between gap-4 border p-4 ${
                     plan.highlight
                       ? "border-gold/60 bg-gold/[0.06]"

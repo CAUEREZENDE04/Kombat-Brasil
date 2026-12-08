@@ -1,7 +1,10 @@
-import { dayMonth, events, weekday } from "../data/site";
+import { dayMonth, weekday } from "../data/site";
+import { useContent } from "../lib/content";
 import { ArrowRight, SectionHead, sectionPad, shell } from "./ui";
 
 export default function Events() {
+  const { events } = useContent();
+
   return (
     <section id="eventos" className={sectionPad}>
       <div className={shell}>
@@ -25,7 +28,7 @@ export default function Events() {
           {events.map((event) => {
             const [day, month] = dayMonth(event.date).split(" ");
             return (
-              <li key={event.name}>
+              <li key={event.id}>
                 <a
                   href="#contato"
                   className="group grid gap-5 border-t border-line px-1 py-7 transition hover:bg-ink-2/70 md:grid-cols-[120px_1fr_auto] md:items-center md:gap-8"

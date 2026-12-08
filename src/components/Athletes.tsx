@@ -1,16 +1,16 @@
 import { useState } from "react";
-import { RANKING_UPDATED_AT, rankedFighters } from "../data/site";
+import { useContent } from "../lib/content";
 import { SectionHead, chip, chipState, sectionPad, shell } from "./ui";
 
-const filters = [
-  "Todas",
-  ...Array.from(new Set(rankedFighters.map((f) => f.modality))),
-];
-
 export default function Athletes() {
+  const { fighters, rankingUpdatedAt } = useContent();
   const [filter, setFilter] = useState("Todas");
 
-  const rows = rankedFighters.filter(
+  const filters = [
+    "Todas",
+    ...Array.from(new Set(fighters.map((f) => f.modality))),
+  ];
+  const rows = fighters.filter(
     (f) => filter === "Todas" || f.modality === filter,
   );
 
@@ -24,7 +24,7 @@ export default function Athletes() {
           n="05"
           label="Atletas"
           title="Ranking oficial"
-          lead={`Ranking oficial profissional do Kombat Global, atualizado em ${RANKING_UPDATED_AT} (até o KOMBAT 024). A tabela lista apenas atletas brasileiros, com a colocação por divisão.`}
+          lead={`Ranking oficial profissional do Kombat Global, atualizado em ${rankingUpdatedAt}. A tabela lista apenas atletas brasileiros, com a colocação por divisão.`}
         />
 
         <div className="mt-10 flex flex-wrap gap-2">
@@ -61,7 +61,7 @@ export default function Athletes() {
                 const top = fighter.rank <= 3;
                 return (
                   <tr
-                    key={`${fighter.name}-${fighter.division}`}
+                    key={fighter.id}
                     className="border-b border-line/70 transition hover:bg-ink-3/60"
                   >
                     <td className="py-4 pr-4">

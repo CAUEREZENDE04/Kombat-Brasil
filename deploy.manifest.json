@@ -1,7 +1,7 @@
 {
   "entrypoint": "index.js",
-  "compatibilityDate": "2026-12-08",
-  "modules": [{ "name": "index.js", "type": "esm", "path": "./worker/index.js" }],
+  "compatibilityDate": "2026-05-03",
+  "modules": [{ "name": "index.js", "type": "esm", "path": "./worker-dist/index.js" }],
   "assetsDirectory": "./dist",
   "spa": true
 }

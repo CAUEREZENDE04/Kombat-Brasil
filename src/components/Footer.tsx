@@ -92,6 +92,9 @@ export default function Footer() {
             <a href="#" className="transition hover:text-gold">
               Termos
             </a>
+            <a href="/admin" className="transition hover:text-gold">
+              Área do administrador
+            </a>
             <span className="border border-line px-2 py-0.5 text-gold">BR</span>
           </div>
         </div>
