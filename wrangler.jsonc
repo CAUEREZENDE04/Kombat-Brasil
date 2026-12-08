@@ -12,8 +12,7 @@
     {
       "binding": "DB",
       "database_name": "kombat-brasil-local",
-      "database_id": "local-dev",
-      "migrations_dir": "worker/migrations"
+      "database_id": "local-dev"
     }
   ],
   "vars": {

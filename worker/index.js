@@ -209,6 +209,16 @@ function parseEntry(collection, body) {
       values[field] = n;
     } else if (type === "boolean") {
       values[field] = raw === true || raw === "true" || raw === 1 || raw === "1" ? 1 : 0;
+    } else if (type === "date") {
+      const text = typeof raw === "string" ? raw.trim() : "";
+      if (text) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return { error: `${field} inválido` };
+        const parsed = new Date(`${text}T00:00:00Z`);
+        if (Number.isNaN(parsed.getTime())) return { error: `${field} inválido` };
+        values[field] = text;
+      } else {
+        values[field] = null;
+      }
     } else {
       const text = typeof raw === "string" ? raw.trim() : "";
       if (text) values[field] = text;
@@ -303,6 +313,7 @@ async function handleApi(request, env, signedIn) {
       const parsed = parseEntry(collection, body);
       if (parsed.error) return json({ error: parsed.error }, 400);
       const keys = Object.keys(parsed.values);
+      if (!keys.length) return json({ error: "nada para salvar" }, 400);
       // Destaque é exclusivo: limpar os outros e gravar a notícia vão no mesmo
       // batch (transação) — duas gravações simultâneas não deixam duas em destaque.
       const clearFeatured =
