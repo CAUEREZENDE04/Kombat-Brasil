@@ -45,7 +45,7 @@ export function Logo() {
           <span>KOMBAT</span>
           <span className="text-gold">BRASIL</span>
         </span>
-        <span className="mt-1 block text-[8.5px] font-bold uppercase tracking-[0.3em] text-mute">
+        <span className="mt-1 hidden text-[8.5px] font-bold uppercase tracking-[0.3em] text-mute sm:block">
           Liga de combate · BR
         </span>
       </span>

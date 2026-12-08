@@ -17,6 +17,8 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS news (id INTEGER PRIMARY KEY AUTOINCREMENT, date TEXT NOT NULL, tag TEXT NOT NULL, title TEXT NOT NULL, excerpt TEXT NOT NULL, image TEXT, featured INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS plans (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, detail TEXT NOT NULL, price TEXT NOT NULL, highlight INTEGER NOT NULL DEFAULT 0)`,
   `CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT)`,
+  `CREATE TABLE IF NOT EXISTS event_signups (id INTEGER PRIMARY KEY AUTOINCREMENT, event_id INTEGER NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(event_id, email))`,
+  `CREATE TABLE IF NOT EXISTS event_results (id INTEGER PRIMARY KEY AUTOINCREMENT, event_id INTEGER NOT NULL, modality TEXT, athlete_a TEXT NOT NULL, athlete_b TEXT NOT NULL, winner TEXT, method TEXT, round TEXT, created_at TEXT NOT NULL DEFAULT (datetime('now')))`,
 ];
 
 /** Campos aceitos por coleção, na ordem em que aparecem no formulário. */
@@ -63,6 +65,27 @@ const COLLECTIONS = {
       ["highlight", "boolean"],
     ],
     required: ["name", "detail", "price"],
+  },
+  signups: {
+    fields: [
+      ["event_id", "number"],
+      ["name", "text"],
+      ["email", "text"],
+      ["phone", "text"],
+    ],
+    required: ["event_id", "name", "email"],
+  },
+  results: {
+    fields: [
+      ["event_id", "number"],
+      ["modality", "text"],
+      ["athlete_a", "text"],
+      ["athlete_b", "text"],
+      ["winner", "text"],
+      ["method", "text"],
+      ["round", "text"],
+    ],
+    required: ["event_id", "athlete_a", "athlete_b"],
   },
 };
 
@@ -131,14 +154,21 @@ function initDb(env) {
   return dbReady;
 }
 
-async function readContent(env) {
-  const [fighters, events, news, plans, setting] = await Promise.all([
+async function readContent(env, includeSignups = false) {
+  const tasks = [
     env.DB.prepare("SELECT * FROM fighters ORDER BY rank ASC, id ASC").all(),
     env.DB.prepare("SELECT * FROM events ORDER BY date").all(),
     env.DB.prepare("SELECT * FROM news ORDER BY date DESC, id DESC").all(),
     env.DB.prepare("SELECT * FROM plans ORDER BY id").all(),
     env.DB.prepare("SELECT value FROM settings WHERE key = 'ranking_updated_at'").first(),
-  ]);
+    env.DB.prepare("SELECT * FROM event_results ORDER BY id").all(),
+    env.DB.prepare("SELECT event_id, COUNT(*) AS c FROM event_signups GROUP BY event_id").all(),
+  ];
+  if (includeSignups) tasks.push(env.DB.prepare("SELECT * FROM event_signups ORDER BY id").all());
+  const [fighters, events, news, plans, setting, results, signupCounts, signups] = await Promise.all(tasks);
+
+  const countMap = {};
+  for (const row of signupCounts.results ?? []) countMap[row.event_id] = row.c;
 
   const newsRows = news.results ?? [];
   const featured = newsRows.find((row) => row.featured === 1) ?? newsRows[0] ?? null;
@@ -170,6 +200,17 @@ async function readContent(env) {
       uf: row.uf,
       venue: row.venue || undefined,
       date: row.date,
+      signups: countMap[row.id] ?? 0,
+    })),
+    results: (results.results ?? []).map((row) => ({
+      id: row.id,
+      eventId: row.event_id,
+      modality: row.modality || undefined,
+      athleteA: row.athlete_a,
+      athleteB: row.athlete_b,
+      winner: row.winner || undefined,
+      method: row.method || undefined,
+      round: row.round || undefined,
     })),
     news: {
       featured: featured ? toItem(featured) : null,
@@ -182,6 +223,18 @@ async function readContent(env) {
       price: row.price,
       highlight: row.highlight === 1,
     })),
+    ...(includeSignups
+      ? {
+          signups: (signups?.results ?? []).map((row) => ({
+            id: row.id,
+            eventId: row.event_id,
+            name: row.name,
+            email: row.email,
+            phone: row.phone || undefined,
+            createdAt: row.created_at,
+          })),
+        }
+      : {}),
     rankingUpdatedAt: setting?.value ?? RANKING_UPDATED_AT,
   };
 }
@@ -267,7 +320,7 @@ async function handleApi(request, env, signedIn) {
     const user = await signedIn.getUser(request);
     if (!user) return json({ error: "entre na sua conta" }, 401);
     if (!(await isAdmin(env, user.sub))) return json({ error: "sem permissão de administrador" }, 403);
-    return json(await readContent(env));
+    return json(await readContent(env, true));
   }
 
   if (path === "/api/admin/session" && request.method === "GET") {
@@ -304,7 +357,29 @@ async function handleApi(request, env, signedIn) {
     return json({ ok: true });
   }
 
-  const match = path.match(/^\/api\/admin\/(fighters|events|news|plans)(?:\/(\d+))?$/);
+  const signupMatch = path.match(/^\/api\/events\/(\d+)\/signup$/);
+  if (signupMatch && request.method === "POST") {
+    const eventId = Number(signupMatch[1]);
+    const event = await env.DB.prepare("SELECT 1 AS ok FROM events WHERE id = ?").bind(eventId).first();
+    if (!event) return json({ error: "evento não encontrado" }, 404);
+    const body = await request.json().catch(() => null);
+    const name = typeof body?.name === "string" ? body.name.trim().slice(0, 120) : "";
+    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase().slice(0, 160) : "";
+    const phone = typeof body?.phone === "string" ? body.phone.trim().slice(0, 40) : "";
+    if (!name || !email) return json({ error: "preencha nome e e-mail" }, 400);
+    try {
+      await env.DB.prepare(
+        "INSERT INTO event_signups (event_id, name, email, phone) VALUES (?, ?, ?, ?)",
+      )
+        .bind(eventId, name, email, phone || null)
+        .run();
+    } catch {
+      return json({ error: "e-mail já inscrito neste evento" }, 409);
+    }
+    return json({ ok: true });
+  }
+
+  const match = path.match(/^\/api\/admin\/(fighters|events|news|plans|signups|results)(?:\/(\d+))?$/);
   if (match) {
     const guard = await requireAdmin(request, env, signedIn);
     if (guard.response) return guard.response;

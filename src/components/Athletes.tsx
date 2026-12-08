@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { useContent } from "../lib/content";
+import { useContent, type ContentEventResult } from "../lib/content";
 import { SectionHead, chip, chipState, sectionPad, shell } from "./ui";
 
 export default function Athletes() {
-  const { fighters, rankingUpdatedAt } = useContent();
+  const { fighters, rankingUpdatedAt, results } = useContent();
   const [filter, setFilter] = useState("Todas");
+  const [profile, setProfile] = useState<number | null>(null);
 
   const filters = [
     "Todas",
@@ -13,6 +14,13 @@ export default function Athletes() {
   const rows = fighters.filter(
     (f) => filter === "Todas" || f.modality === filter,
   );
+
+  const selected = fighters.find((f) => f.id === profile) ?? null;
+  const fighterResults = selected
+    ? results.filter(
+        (r) => r.athleteA === selected.name || r.athleteB === selected.name,
+      )
+    : [];
 
   return (
     <section
@@ -41,8 +49,8 @@ export default function Athletes() {
           ))}
         </div>
 
-        <div className="mt-8 overflow-x-auto">
-          <table className="w-full min-w-[680px] border-collapse text-left">
+        <div className="mt-8 w-full overflow-x-auto">
+          <table className="w-full min-w-[640px] border-collapse text-left">
             <caption className="sr-only">
               Ranking oficial do Kombat Global — atletas brasileiros por divisão
             </caption>
@@ -74,9 +82,13 @@ export default function Athletes() {
                       </span>
                     </td>
                     <td className="py-4 pr-4">
-                      <span className="text-[14px] font-medium text-cream">
+                      <button
+                        type="button"
+                        onClick={() => setProfile(fighter.id)}
+                        className="text-left text-[14px] font-medium text-cream transition hover:text-gold"
+                      >
                         {fighter.name}
-                      </span>
+                      </button>
                       {fighter.title && (
                         <span className="ml-2 whitespace-nowrap text-[9px] font-bold uppercase tracking-[0.16em] text-gold">
                           ★ {fighter.title}
@@ -106,6 +118,91 @@ export default function Athletes() {
           {rows.length} atletas brasileiros · Ranking oficial Kombat Global
         </p>
       </div>
+
+      {selected && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/80 px-4">
+          <div className="w-full max-w-lg border border-line bg-ink-2 p-6">
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-[9.5px] font-bold uppercase tracking-[0.2em] text-gold">
+                  {selected.modality} · {selected.division}
+                </p>
+                <h3 className="display-title mt-1 text-2xl text-cream">
+                  {selected.name}
+                </h3>
+                {selected.title && (
+                  <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.16em] text-gold">
+                    ★ {selected.title}
+                  </p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setProfile(null)}
+                className="border border-line px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-cream/70 hover:border-gold hover:text-gold"
+              >
+                Fechar
+              </button>
+            </div>
+
+            <div className="mt-5 grid grid-cols-3 gap-3">
+              <div className="border border-line p-3 text-center">
+                <p className="font-display text-2xl text-gold">{selected.rank}</p>
+                <p className="text-[9.5px] uppercase tracking-[0.18em] text-mute">
+                  Posição
+                </p>
+              </div>
+              <div className="border border-line p-3 text-center">
+                <p className="font-display text-2xl text-cream">
+                  {selected.wins}-{selected.losses}
+                </p>
+                <p className="text-[9.5px] uppercase tracking-[0.18em] text-mute">
+                  Cartel
+                </p>
+              </div>
+              <div className="border border-line p-3 text-center">
+                <p className="font-display text-2xl text-cream/70">
+                  {selected.finishes ?? 0}
+                </p>
+                <p className="text-[9.5px] uppercase tracking-[0.18em] text-mute">
+                  KO/Sub
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <p className="text-[9.5px] font-bold uppercase tracking-[0.2em] text-gold">
+                Histórico de resultados
+              </p>
+              {fighterResults.length === 0 ? (
+                <p className="mt-2 text-[12.5px] text-mute">
+                  Nenhum resultado publicado ainda.
+                </p>
+              ) : (
+                <ul className="mt-2 space-y-2">
+                  {fighterResults.map((r: ContentEventResult) => (
+                    <li
+                      key={r.id}
+                      className="border border-line/60 bg-ink p-3 text-[12.5px] text-cream/80"
+                    >
+                      <span className="text-cream">{r.athleteA}</span>
+                      <span className="text-mute"> vs </span>
+                      <span className="text-cream">{r.athleteB}</span>
+                      {r.winner && (
+                        <p className="mt-1 text-[11px] text-gold">
+                          Vencedor: {r.winner}
+                          {r.method ? ` · ${r.method}` : ""}
+                          {r.round ? ` · ${r.round}` : ""}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

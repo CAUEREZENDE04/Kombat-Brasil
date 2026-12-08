@@ -239,8 +239,7 @@ export const navItems = [
   { n: "08", label: "Contato", href: "#contato" },
 ];
 
-const monthShort = new Intl.DateTimeFormat("pt-BR", {
-  day: "2-digit",
+const monthShortFmt = new Intl.DateTimeFormat("pt-BR", {
   month: "short",
   timeZone: "UTC",
 });
@@ -259,8 +258,12 @@ const weekdayLong = new Intl.DateTimeFormat("pt-BR", {
 
 const asDate = (iso: string) => new Date(`${iso}T12:00:00Z`);
 
-export const dayMonth = (iso: string) =>
-  monthShort.format(asDate(iso)).replace(".", "").toUpperCase();
+export const dayMonth = (iso: string) => {
+  const date = asDate(iso);
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  const month = monthShortFmt.format(date).replace(".", "").toUpperCase();
+  return `${day} ${month}`;
+};
 
 export const fullDate = (iso: string) => monthLong.format(asDate(iso));
 

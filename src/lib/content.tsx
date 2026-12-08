@@ -18,8 +18,18 @@ import {
 } from "../data/site";
 
 export type ContentFighter = RankedFighter & { id: number };
-export type ContentEvent = LeagueEvent & { id: number };
+export type ContentEvent = LeagueEvent & { id: number; signups?: number };
 export type ContentNews = NewsItem & { id: number; image?: string };
+export type ContentEventResult = {
+  id: number;
+  eventId: number;
+  modality?: string;
+  athleteA: string;
+  athleteB: string;
+  winner?: string;
+  method?: string;
+  round?: string;
+};
 export type ContentPlan = {
   id: number;
   name: string;
@@ -33,6 +43,7 @@ export type Content = {
   events: ContentEvent[];
   news: { featured: ContentNews | null; items: ContentNews[] };
   plans: ContentPlan[];
+  results: ContentEventResult[];
   rankingUpdatedAt: string;
 };
 
@@ -44,6 +55,7 @@ const fallback: Content = {
     items: staticNews.map((item, i) => ({ ...item, id: i + 2 })),
   },
   plans: licensingPlans.map((plan, i) => ({ ...plan, id: i + 1 })),
+  results: [],
   rankingUpdatedAt: RANKING_UPDATED_AT,
 };
 
@@ -65,6 +77,7 @@ export function ContentProvider({ children }: { children: ReactNode }) {
           events: data.events ?? [],
           news: { featured: data.news?.featured ?? null, items: data.news?.items ?? [] },
           plans: data.plans ?? [],
+          results: data.results ?? [],
           rankingUpdatedAt: data.rankingUpdatedAt || fallback.rankingUpdatedAt,
         });
       })

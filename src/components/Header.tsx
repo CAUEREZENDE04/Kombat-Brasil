@@ -14,7 +14,7 @@ export default function Header({ onJoin }: Props) {
     <>
       <header className="fixed inset-x-0 top-0 z-40 border-b border-line/70 bg-ink/85 backdrop-blur-md">
         <div className={`${shell} flex h-[72px] items-center justify-between gap-6`}>
-          <a href="#inicio" aria-label="Kombat Brasil — início">
+          <a href="#inicio" aria-label="Kombat Brasil — início" className="shrink-0">
             <Logo />
           </a>
 
@@ -30,7 +30,7 @@ export default function Header({ onJoin }: Props) {
             ))}
           </nav>
 
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-3">
             <button
               type="button"
               onClick={onJoin}

@@ -11,7 +11,7 @@ type Field = {
 };
 
 type Tab = {
-  key: "fighters" | "events" | "news" | "plans";
+  key: "fighters" | "events" | "news" | "plans" | "results" | "signups";
   label: string;
   hint: string;
   fields: Field[];
@@ -90,6 +90,41 @@ const TABS: Tab[] = [
     ],
     blank: { name: "", price: "", detail: "", highlight: false },
   },
+  {
+    key: "results",
+    label: "Resultados",
+    hint: "Resultados de lutas publicados por evento.",
+    fields: [
+      { name: "event_id", label: "ID do evento", type: "number" },
+      { name: "modality", label: "Modalidade", type: "text" },
+      { name: "athlete_a", label: "Atleta A", type: "text", wide: true },
+      { name: "athlete_b", label: "Atleta B", type: "text", wide: true },
+      { name: "winner", label: "Vencedor", type: "text", wide: true },
+      { name: "method", label: "Método", type: "text" },
+      { name: "round", label: "Round", type: "text" },
+    ],
+    blank: {
+      event_id: 1,
+      modality: "Taekwondo",
+      athlete_a: "",
+      athlete_b: "",
+      winner: "",
+      method: "",
+      round: "",
+    },
+  },
+  {
+    key: "signups",
+    label: "Inscrições",
+    hint: "Inscrições recebidas pelos eventos (somente leitura/exclusão).",
+    fields: [
+      { name: "event_id", label: "ID do evento", type: "number" },
+      { name: "name", label: "Nome", type: "text", wide: true },
+      { name: "email", label: "E-mail", type: "text", wide: true },
+      { name: "phone", label: "Telefone", type: "text" },
+    ],
+    blank: { event_id: 1, name: "", email: "", phone: "" },
+  },
 ];
 
 type Session = {
@@ -122,6 +157,8 @@ export default function AdminApp() {
       events: data.events ?? [],
       news: [data.news?.featured, ...(data.news?.items ?? [])].filter(Boolean),
       plans: data.plans ?? [],
+      results: data.results ?? [],
+      signups: data.signups ?? [],
     });
     setRankingDate(data.rankingUpdatedAt ?? "");
   }, []);
